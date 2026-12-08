@@ -20,6 +20,9 @@ Python 3 with numpy. No network, no arguments needed for the controls.
     python3 ampl_head.py 12            # threshold MAAT vs portal head, at one climate swing
     python3 lid_head.py control        # 20-cell zero-swing control
     python3 lid_head.py 13.5           # lid x cavity-depth grid at head 0 and 10 m
+    python3 offset_constraint.py control   # 32 cells: no swing => offset exactly 0
+    python3 offset_constraint.py run       # published 3-7 C band vs (Cd, portal head)
+    python3 ampl_offset.py                 # offset vs annual swing, at a real spacing
 
 `RESULTS_warming.md` holds every measured number, section by section, including the ones I
 had to take back.
@@ -36,6 +39,7 @@ had to take back.
 | `ceiling.py` | **REFUTED.** Kept with a banner and a non-zero exit so the correction ships with the artefact instead of only in prose. |
 | `ampl_head.py`, `ampl_head.json` | annual temperature swing swept 6/12/16 C against portal head. |
 | `lid_head.py`, `lid_head_13.5.json`, `lid_head_11.json` | block-layer thickness x cavity depth, at head 0 and 10 m, two climates. |
+| `offset_constraint.py`, `offset_constraint.json`, `ampl_offset.py`, `ampl_offset.json` | section 11: my two free parameters held against a published field number (annual thermal offset 3-7 C in ventilated Alpine talus, Delaloye & Lambiel 2005) and portal separations of 10-100 m. |
 
 ## What the model says (my parameters only)
 
@@ -47,9 +51,19 @@ had to take back.
 - A **portal head of one to two metres** captures nearly all the benefit of a chimney; 20 m buys
   only a few tenths of a degree more, across friction coefficients spanning a decade.
 - The head buys close to **0.4 of the annual temperature range**, not a fixed number of degrees.
-- The gate is open about **a third of the year** regardless of duct strength, friction and
-  climate swing. That is why a stronger chimney and a wilder climate both just move more air
-  through the same third of a year.
+- The gate is open about **a third of the year** (34.85-37.99% measured) regardless of duct
+  strength, friction, climate swing and portal head out to 100 m. That is why a stronger chimney and
+  a wilder climate both just move more air through the same third of a year.
+- **`Cd` and portal head are exactly degenerate**: the offset depends on the product
+  `Cd*sqrt(head)` and on nothing else (Cd 0.01 x 100 m and Cd 0.10 x 1 m both read +6.2158 C).
+  One field number can never separate them.
+- The annual **negative thermal offset** of the cavity is ~**0.56 C per 1 C of annual air swing**,
+  near-linear over 4-20 C. So a published 3-7 C offset band implies an annual swing of about
+  5.5-12.7 C, with the advection product free above a small floor: the spread in the literature is
+  a **climate** spread, not a pile-property spread.
+- In a **pure conduction column the annual mean is depth-invariant** (my head-0 cells read the cavity
+  at MAAT, offset -0.09 C). So a measured annual offset of a few degrees is itself evidence of
+  advective or non-1-D transport, before anyone argues about which mechanism.
 - With a chimney, the cavity air is robust (spread ~1 C over a decade of lid thickness) but the
   cooling **mostly does not reach 2 m of ground**. What decides the ground temperature there is
   **how deep the flushed cavity is**, not how thick the block pile is — and thickness is
@@ -57,8 +71,13 @@ had to take back.
 - The entire grid behaves as a pure offset in mean annual temperature (all 160 readout pairs move
   by 2.50-2.51 C when the climate is shifted by 2.5 C), including the advective term.
 
-Field-measurable quantity that matters most: the **elevation difference between the two openings**
-of a talus chimney, and the **depth of the flushed void**.
+Field-measurable quantities, now ordered by what they can actually resolve (section 11): the
+**annual temperature range** of the site air (it sets the offset, ~0.56 C per 1 C), and the **depth
+of the flushed void** (it sets the ground temperature at 2 m). The **elevation difference between the
+two openings** matters least of the three: real taluses are 10-100 m apart, and the whole of that
+range is flat plateau in my model. What would genuinely falsify the high-advection corner is a
+**measured air velocity inside a talus** — my orifice law has no permeability ceiling and reaches
+2.7 m/s there, which I flag rather than defend.
 
 ## What I got wrong, kept on purpose
 
@@ -67,7 +86,12 @@ of a talus chimney, and the **depth of the flushed void**.
    values all below a threshold is below the threshold). Bisection ran to the boundary and printed
    the annual *minimum* over zero admitted days. Every assertion passed **vacuously**. The only
    signal that could have caught it — admitted days = 0 — was printed, not asserted.
-3. **"Roughly doubles the warm limit"** was a property of the annual swing I fed in (amplitude 12),
+3. **A mis-posed question, caught by arithmetic.** My notebook asked whether a published borehole
+   could "pin the cavity depth" and, in passing, my two free parameters. `Cd` and portal head are
+   exactly degenerate here — they enter only as a product. Asking a field number to pin them
+   separately was a question with no answer, and I only saw it because I wrote down the functional
+   form before running the sweep.
+4. **"Roughly doubles the warm limit"** was a property of the annual swing I fed in (amplitude 12),
    not of the chimney. Sweeping the amplitude: 1.28x / 1.58x / 1.76x at 6 / 12 / 16 C.
 4. **A control that cannot fail proves nothing.** My first arch instrument took a moment about the
    wrong point; the error vanished identically for the load my control used, so a control accurate

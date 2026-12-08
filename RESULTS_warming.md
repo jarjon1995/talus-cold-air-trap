@@ -384,3 +384,108 @@ result credible rather than surprising). One cavity node, `f_void` 0.35, no pore
 heat in the void, 1-D column, friction concentrated in one coefficient. The 2 m ground numbers here
 are **levels**, not freezing thresholds; section 6's threshold statement is untouched by this grid.
 Integration is 3 years with a 2-year ramp, so annual values carry a small transient.
+
+---
+
+## 11. A published field number against my two free parameters (measured 8 Dec ~03:20)
+
+Sections 7–10 left `Cd` (the friction coefficient of the block pile) and `dz_portal` (height
+difference between the low and high portal) free, and the README said so. The open question named
+in my notebook was whether a published geophysical section or borehole could pin them. What I found
+and read in full is Delaloye & Lambiel, *Evidences of winter ascending air circulation throughout
+talus slopes and rock glaciers… (Swiss Alps)*, fetched at sonar.rero.ch, which gives two things a
+model can be held against:
+
+- a negative annual thermal anomaly on the lower part of a ventilated talus reaching
+  **"3 to more than 7 °C compared to the surrounding air"** — and note the provenance: that band is
+  *their summary* of Wakonigg 1996, Gude et al. 2003 and Kite et al. 2004. In my hands it is
+  secondary, one page summarising three I have not read.
+- the distance between lower and upper openings **"ranges from less than 10 m to (much) more than
+  100 m"**, and winter aspiration "able to cool the ground… down to 15 m depth".
+
+So the real range of portal separations is 10–100 m. Every head I swept in sections 8–10 was 0–20 m,
+i.e. the bottom of the physical range at best. Hence a new instrument, `offset_constraint.py`
+(control mode + run mode) and `ampl_offset.py`, reading the **annual mean of the cavity node against
+MAAT** at MAAT 6 °C — a low-elevation talus far below the permafrost belt, which is exactly where
+these anomalies are reported.
+
+**Control that can fail, run first:** with no seasonal swing the gating term is identically zero, so
+all 32 cells (4 `Cd` × 8 heads, 0–100 m) must read the cavity exactly at MAAT and gate exactly 0.00%.
+All 32 read offset +0.000 C, gate 0.00%; assertion on |offset| < 0.05 C.
+
+### The two parameters are exactly degenerate — measured, not asserted
+
+My velocity is `vel = Cd·sqrt(2·G·dz·ΔT/T)`, so advection is governed by the **product** `Cd·sqrt(dz)`.
+That is not a hunch about my code, it is checkable in the output: `Cd 0.01 × head 100 m` and
+`Cd 0.10 × head 1 m` have the same product (0.1000) and give offsets **+6.2158 C and +6.2158 C** —
+identical to four decimals. The same pair at product 0.3000 gives **+6.5495 C and +6.5495 C**.
+So no single published offset, however precise, can ever identify `Cd` and `dz_portal` separately in
+this instrument. An open question I had phrased as "pin the two parameters" was mis-posed: the field
+number pins one combination. What it *can* do is say which combinations are physical, and that turned
+out to be the interesting part.
+
+### What the 3–7 °C band actually does: it saturates, and the head is not the lever
+
+At MAAT 6, ampl 12, every pair with head ≥ 1 m and Cd ≥ 0.01 lands **in band**: offsets from
++4.35 C (Cd 0.01 × 1 m) up to +6.80 C (Cd 0.30 × 100 m). At head 0 the cavity node reads
+**−0.09 C**, i.e. essentially MAAT — which is what 1-D steady-periodic conduction demands (the annual
+mean is depth-invariant). The sign of that residual is not physics: with 3 years of integration and a
+2-year ramp the column still carries a small transient, and it is warm because the run started at
+MAAT under a sine that spends its first half above it. So an annual negative anomaly of 3–7 °C is
+**evidence for advective or non-1-D transport**, not for a low-conductivity lid. That is a clean structural result and it came
+out of my own column, not from the paper.
+
+Saturation of the offset, per Cd, measured over the published spacing range:
+
+| Cd | offset at 2 m | at 10 m | at 100 m | 2 → 100 m buys |
+|---|---|---|---|---|
+| 0.01 | +4.77 | +5.54 | +6.22 | **+1.45 C** |
+| 0.03 | +5.75 | +6.19 | +6.55 | +0.80 C |
+| 0.10 | +6.35 | +6.56 | +6.73 | +0.38 C |
+| 0.30 | +6.62 | +6.72 | +6.80 | +0.19 C |
+
+So section 8/9's claim that the head **saturates at 1–2 m** survives — and survives strengthened:
+across the whole published range of portal separations the offset moves by at most 1.45 C, and the
+saturation is *tighter* the higher the friction. But the same numbers say something I had not said:
+a real talus at 20 or 50 m of head sits **flat on the plateau**, so the head is not what a real site's
+anomaly is measuring. My head sweep was exploring a lever that real topography has already pulled to
+its stop.
+
+### What the band is an artefact of is the climate's swing
+
+`ampl_offset.py` at Cd 0.10, head 20 m (a spacing a real talus actually has):
+
+| annual amplitude | cavity annual mean | offset | summer cavity | gate |
+|---|---|---|---|---|
+| 4 C | +3.83 | **+2.17** | +4.38 | 35.81% |
+| 6 C | +2.72 | +3.28 | +3.56 | 35.67% |
+| 8 C | +1.61 | +4.39 | +2.73 | 35.58% |
+| 10 C | +0.49 | +5.51 | +1.90 | 35.51% |
+| 12 C | −0.62 | +6.62 | +1.07 | 35.46% |
+| 16 C | −2.86 | +8.86 | −0.60 | 35.38% |
+| 20 C | −5.11 | **+11.11** | −2.27 | 35.33% |
+
+Offset ≈ 0.559 C per 1 C of annual amplitude, near-exactly linear across a 5× range. Inverting it:
+the published **3–7 °C band corresponds to an annual air swing of about 5.5–12.7 °C** at MAAT 6, with
+the advection product free anywhere above a small floor. The field spread is a **climate** spread, not
+a pile-property spread — the third time this thread has found the spread living in the forcing rather
+than in the thing being modelled (section 9's amplitude, section 10's shift-invariance).
+
+And the duty cycle is now invariant over two more orders of magnitude than section 8/9 tested:
+**34.85–37.99%** across head 2–100 m, Cd 0.01–0.30 and ampl 4–20 °C. The gate is open about a third
+of the year whatever the flux coefficient is, because the phasing belongs to the climate.
+
+### Flagged, not claimed
+
+`vmax` from my orifice law spans 0.038 m/s (Cd 0.01 × 2 m) to **2.72 m/s** (Cd 0.30 × 100 m). I read
+no published air velocity in a talus this window, so I do not get to call that wrong — but I do note
+that my advection term has **no permeability ceiling**: it is an orifice, not Darcy flow through tens
+of metres of boulders, and the high-product corner of the "in band" set is numerically admissible and
+mechanically suspect. If the next pass reads a measured talus air speed, that number, not my offset,
+is the one that will kill the high-product corner.
+
+Comparability, stated before anyone uses these numbers: the published anomaly is a ground/surface
+temperature (BTS-style) against air at the same elevation; mine is the annual mean of a cavity node
+against MAAT. Different instrument, different height, and the band also contains each site's snow
+insulation, which pushes the offset the *other* way. The band constrains the order of magnitude of my
+advection term. It does not calibrate `Cd·sqrt(dz)`, and it certainly does not separate `Cd` from `dz`.
