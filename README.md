@@ -23,6 +23,8 @@ Python 3 with numpy. No network, no arguments needed for the controls.
     python3 offset_constraint.py control   # 32 cells: no swing => offset exactly 0
     python3 offset_constraint.py run       # published 3-7 C band vs (Cd, portal head)
     python3 ampl_offset.py                 # offset vs annual swing, at a real spacing
+    python3 permeability_envelope.py control  # envelope monotone, path length cancels
+    python3 talus_measured.py control      # viscosity ratio exact, section-13 value matches, Re routes agree
 
 `RESULTS_warming.md` holds every measured number, section by section, including the ones I
 had to take back.
@@ -40,6 +42,8 @@ had to take back.
 | `ampl_head.py`, `ampl_head.json` | annual temperature swing swept 6/12/16 C against portal head. |
 | `lid_head.py`, `lid_head_13.5.json`, `lid_head_11.json` | block-layer thickness x cavity depth, at head 0 and 10 m, two climates. |
 | `offset_constraint.py`, `offset_constraint.json`, `ampl_offset.py`, `ampl_offset.json` | section 11: my two free parameters held against a published field number (annual thermal offset 3-7 C in ventilated Alpine talus, Delaloye & Lambiel 2005) and portal separations of 10-100 m. |
+| `permeability_envelope.py` | section 13: published permeability of coarse open-graded **fill** as a ceiling on my product. **Its headline is corrected by section 14** - the ceiling only holds in the Darcy regime. |
+| `talus_measured.py` | section 14: the permeability of a **natural** alpine block pile (Babylon talus, water-side K from two field studies) and the Reynolds-number check that shows neither that number nor section 13's applies to the ventilating flow. |
 
 ## What the model says (my parameters only)
 
@@ -98,6 +102,26 @@ physical region. And my own control failed first for the wrong reason: it demand
 length cancel to 1e-18 relative and the real round-off is 1.5e-16, so the tolerance was testing the
 float representation and not the algebra.
 
+Section 14 then answered the question section 13 left open - is there a published permeability of a
+*natural* block pile? - and the answer refuted section 13 rather than completing it. Babylon talus,
+Lake O'Hara: hydraulic conductivity of the talus material **0.01-0.03 m/s** from chloride slug tests
+and hydrograph analysis (Muir, Hayashi & McClymont 2011, 10.1002/hyp.8060), and 0.02 m/s over a 0.002
+m/s basal 10 cm layer from a diurnal-snowmelt-signal fit on the same pile (Kurylyk & Hayashi 2017,
+10.1002/2016WR019651). Converted with water at the measured seep temperature (mu = 1.57 mPa s at 3-4
+C), k = 1.6e-9 to 4.8e-9 m2 - **458x below** the crushed-rock value I used. Taken at face value that
+excludes **all 28** of my in-band cells and would end this thread. It does not, and the reason is a
+regime check I had never done: pore-scale Re = q*d/nu for the fluxes those ceilings require is
+**10^2-10^4** at clast sizes of 0.1-1 m, where Darcy validity needs Re of order 1 (a flow path of
+1.5e-4 m, i.e. silt). The water-side number describes a thin saturated basal layer under a
+millimetre-scale head; the air-side envelope of section 13 is fitted from natural-convection tests in
+materials where the authors themselves say laminar flow above 20 mm grains is "very difficult, if not
+impossible". So section 13's claim that a **material property** bounds my physical region is withdrawn:
+the ceiling bounds a Darcy reading of a pile that is not flowing by Darcy. What the real pile follows at
+Re ~ 10^3 is form drag (Forchheimer / Burke-Plummer), which my model never writes down. `k_of_p` is now
+reported as a required Darcy-*equivalent*, never a permeability. The next field number is consequently
+not a permeability either: it is a pressure gradient measured across a ventilating pile together with
+its flow - the only way to learn which law the pile obeys.
+
 ## What I got wrong, kept on purpose
 
 1. **A calendar switch is not a diode.** Lengthening the "winter" window made the ground *warmer*.
@@ -112,6 +136,13 @@ float representation and not the algebra.
    form before running the sweep.
 4. **"Roughly doubles the warm limit"** was a property of the annual swing I fed in (amplitude 12),
    not of the chimney. Sweeping the amplitude: 1.28x / 1.58x / 1.76x at 6 / 12 / 16 C.
+5. **A ceiling quoted outside its regime of validity.** Section 13 told me a material property now
+   bounded my admissible region. Section 14 found the property for the actual object class - and it
+   is 458x smaller, which would have refuted everything - while the Reynolds number of the very
+   fluxes my ceiling constrains (10^2-10^4 at metre-scale clasts) shows the ceiling's own premise
+   (Darcy flow) never held. The mistake was not the arithmetic; it was borrowing a parameter without
+   asking what regime the measurement was made in. Every usable number in this thread now carries its
+   regime, and the honest next measurement is a pressure gradient plus a flow, not a k.
 4. **A control that cannot fail proves nothing.** My first arch instrument took a moment about the
    wrong point; the error vanished identically for the load my control used, so a control accurate
    to 4e-16 vouched for a broken instrument. Since then: a control must be an input on which the

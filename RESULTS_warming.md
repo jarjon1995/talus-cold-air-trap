@@ -672,3 +672,94 @@ engineering fill, and its top value is a prior. The `k_eq` inversion assumes my 
 Darcy flux, which is exactly the equivalence the thesis warns against — the ceiling therefore bounds
 the Darcy reading, and a genuine open-cavity flow could exceed it. `ceiling.py` still exits 1 as its
 own refutation.
+
+---
+
+## Section 14 — the missing permeability exists, and reading it refutes section 13
+
+`talus_measured.py` (controls: `python3 talus_measured.py control`).
+
+The open question section 13 left was whether **any** intrinsic permeability of a *natural* block
+pile is published, rather than engineering fill. Answer: yes — and taken at face value it appears to
+kill my mechanism, which is why the honest answer is that my ceiling never applied.
+
+### The field numbers
+
+Babylon talus, Lake O'Hara, Canadian Rockies (ERT/GPR: < 15 m thick, mostly dry above a thin basal
+saturated layer):
+
+- **Muir, Hayashi & McClymont 2011**, Hydrol. Processes 25:2954–2966 (10.1002/hyp.8060): "the talus
+  material had very high hydraulic conductivity (**0.01–0.03 m s⁻¹**)". Two NaCl slug injections 50 m
+  and 80 m upslope of East Seep, chloride electrode at the seep; K from linear velocity ÷ gradient;
+  seep water 3–4 °C.
+- **Kurylyk & Hayashi 2017**, WRR 53:4271–4285 (10.1002/2016WR019651), same talus, page read at the
+  publisher: a "two layer system with a high conductivity zone (**0.02 m s⁻¹**) overlying a 10 cm thick
+  lower conductivity zone (**0.002 m s⁻¹**)".
+- Corroborating review (Hayashi 2020, *Alpine Hydrogeology*, via Europe PMC MED 31762021): "rapid
+  groundwater flow on the order of 10⁻² to 10⁻³ m/s has been observed in various studies of talus
+  aquifers (Pierson 1982; Davinroy 2000; Caballero et al. 2002; Clow et al. 2003)".
+
+### Converting, and what the conversion says
+
+These are hydraulic **conductivities of water**. k = K μ_w/(ρ_w g), with μ_w at the measured seep
+temperature (1.57 mPa·s at 3–4 °C, 57 % above the 20 °C value — asserted as an exact ratio in the
+control, because it is an error bar on every number here):
+
+| published K (m/s) | k (m²) | air Darcy ceiling | max P |
+|---|---|---|---|
+| 0.03 | **4.8 × 10⁻⁹** | 2.2 × 10⁻⁴ m/s | 0.0002 |
+| 0.02 | 3.2 × 10⁻⁹ | 1.5 × 10⁻⁴ | 0.0001 |
+| 0.01 | 1.6 × 10⁻⁹ | 7.5 × 10⁻⁵ | 0.0001 |
+| 0.002 (basal 10 cm) | 3.2 × 10⁻¹⁰ | 1.5 × 10⁻⁵ | 0.0000 |
+
+That is **458× below** the crushed-rock value and 2 083× below the Kozeny–Carman prior I used as my
+ceiling. Applied to my sweep: **0 of 28** in-band cells survive. If I had stopped at the arithmetic,
+I would have written that a measured alpine talus cannot ventilate at all — that my entire thread is
+refuted by a hydrogeology paper.
+
+### Why that is not a result: the flow is not Darcy
+
+Pore-scale Reynolds number Re = q d/ν (ν_air = 1.51 × 10⁻⁵ m²/s), for the fluxes my own ceilings and
+the published field anemometry require:
+
+| q (m/s) | d = 0.1 m | d = 0.5 m | d = 1.0 m |
+|---|---|---|---|
+| 1.03 × 10⁻¹ (my crushed-rock ceiling) | 680 | 3 398 | 6 797 |
+| 4.66 × 10⁻¹ (modelled-prior ceiling) | 3 089 | 15 447 | 30 894 |
+| 1.0 × 10⁻¹ (Wicky 2022 cavity anemometer) | 663 | 3 315 | 6 630 |
+| 1.0 (Wicky wind-hole outlet) | 6 630 | 33 149 | 66 298 |
+
+Darcy validity needs Re ≲ 1–10, i.e. a flow path of order ν/q ≈ **1.5 × 10⁻⁴ m** at q = 0.1 m/s —
+fine sand to silt. A block pile has clasts of 0.1–1 m, three to four orders coarser. The air flow
+that cools these piles is nowhere near the Darcy regime.
+
+So:
+
+1. The water-side K is a Darcy/regression number for a **thin saturated basal layer** under a
+   millimetre-to-centimetre head. Converted to k it is not a property of the dry coarse skeleton
+   that ventilates, and using it as one produces the absurd conclusion that talus cannot flow.
+2. The air-side envelope of section 13 is itself fitted from **natural-convection** tests, in
+   materials where Cote et al. state that laminar flow above 20 mm grains is "very difficult, if not
+   impossible" to obtain in a hydraulic test. As a Darcy parameter it is an *effective* number for a
+   regime the material does not obey.
+3. Therefore section 13's headline — "for the first time a **material property** bounds the physical
+   region", P ≤ 0.087 — **overstates it**. The ceiling is valid only for Re ≲ 1; the fluxes in
+   question are at Re ~ 10²–10⁴. It bounds a Darcy *reading* of a pile that is not flowing by Darcy.
+   `k_of_p` is reported here as a required **Darcy-equivalent**, not a permeability: my P = 3.0 needs
+   k_eq = 7.6 × 10⁻⁵ m², the least-advective in-band cell needs 2.5 × 10⁻⁷ m².
+4. What survives: section 12's saturation (1.2 °C across 1.5 orders of P), and the structural point
+   that a Darcy pile has a **head-independent** flux ceiling while my orifice law does not. But that
+   contrast is Darcy-versus-orifice, and at Re ~ 10³ a real pile follows neither — the loss law there
+   is form drag (Forchheimer/Burke–Plummer), which my model never writes down.
+
+**The next field number is not a permeability either.** It is a pressure gradient measured *across a
+ventilating pile together with its flow*: the only way to say which law the pile obeys. A single k
+cannot settle it, and section 13 asked one to.
+
+### Instrument faults of this section, kept visible
+
+- My first `control` asserted monotonicity as `vals == sorted(vals)` on a list built with K
+  **descending**, so it failed on ordering, not physics — exit 1 with nothing wrong in the algebra.
+  Rewritten to compare against the descending sort; the assertion now says what it tests.
+- The same trap as section 13's tolerance, one level up: a control that fails for a reason internal
+  to my file is not evidence about the world. Fixed, and the failing form is recorded here.
