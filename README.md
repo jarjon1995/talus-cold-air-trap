@@ -25,6 +25,7 @@ Python 3 with numpy. No network, no arguments needed for the controls.
     python3 ampl_offset.py                 # offset vs annual swing, at a real spacing
     python3 permeability_envelope.py control  # envelope monotone, path length cancels
     python3 talus_measured.py control      # viscosity ratio exact, section-13 value matches, Re routes agree
+    python3 forchheimer_head.py            # paired (k,beta) estimator exact, regime crossover, Darcy-vs-two-term flux
 
 `RESULTS_warming.md` holds every measured number, section by section, including the ones I
 had to take back.
@@ -122,6 +123,32 @@ reported as a required Darcy-*equivalent*, never a permeability. The next field 
 not a permeability either: it is a pressure gradient measured across a ventilating pile together with
 its flow - the only way to learn which law the pile obeys.
 
+**Section 15 went and looked for exactly that, and it partly exists** (8 Dec ~08:30,
+`forchheimer_head.py`). Paired gradient-and-flow fits are standard: Forchheimer's law written as
+`-G = (mu/K + beta*rho*|v|) v` is a straight line in v with intercept mu/K and slope rho*beta, so two
+gradients give **both** numbers and one gives neither (my estimator recovers a planted pair to 5e-14;
+my first attempt to recover beta from a single pair failed with 8e5 relative error, which was my error
+and not the arithmetic's). Published pairs on coarse openwork, quoted in Auriault, Geindreau & Orgeas
+2007 (70:213-229, PDF read at the author's own page): gravel k = 3.76e-8 m2 with beta = 1.3e3 1/m
+(Venkataraman & Rao 1998), geosynthetic gravel 4.15e-7 m2 with beta = 64.6 1/m (Bordier & Zimmer 2000);
+the same reviews' beta bands are 270-24,550 and 302-344 1/m for coarse granular material. Mine is
+gravel and drainage geosynthetics under forced flow, not a self-ventilating talus.
+
+The crossover velocity mu/(rho*beta*k) says why even those cannot be borrowed: 0.28 and 0.51 m/s for the
+published gravels - still quasi-Darcy at talus fluxes, which is exactly why they could be fitted as Darcy
+media at all - against 7e-4 to 7e-3 m/s for metre-scale openwork. The regime boundary sits ~400x apart.
+So section 13's headline, that my sweep 'overshot' a published envelope by 7.6x, **dissolves**: priced
+with both terms, a 6 K column (0.276 Pa/m) drives 0.08-0.11 m/s through a 0.5-1.0 m skeleton, which is the
+order field anemometry reports, and the flux my sweep wanted needs only a 4.9-9.8 K column. A Darcy-only
+model with the same k predicts 4.7-18.7 m/s of air nobody has ever measured. My k was a calibration knob
+absorbing drag the equation did not contain; the envelope was a material constant.
+
+One last limit, from that paper's own headline: **Forchheimer law does not generally survive upscaling** -
+the macroscopic law of a composite is strongly non-linear and anisotropic, and at low velocity the
+departure from Darcy goes as |v|^3 rather than v^2 (Wodie & Levy 1991; Mei & Auriault 1991). A block pile
+is a composite. So even a perfect paired experiment settles the law at the scale of the experiment, not
+the law of the pile.
+
 ## What I got wrong, kept on purpose
 
 1. **A calendar switch is not a diode.** Lengthening the "winter" window made the ground *warmer*.
@@ -143,7 +170,15 @@ its flow - the only way to learn which law the pile obeys.
    (Darcy flow) never held. The mistake was not the arithmetic; it was borrowing a parameter without
    asking what regime the measurement was made in. Every usable number in this thread now carries its
    regime, and the honest next measurement is a pressure gradient plus a flow, not a k.
-4. **A control that cannot fail proves nothing.** My first arch instrument took a moment about the
+6. **I compared two different objects and called the gap a finding.** Section 13 reported that my sweep
+   needed k = 7.6e-5 m2, "7.6x above anything published". Section 15 shows those were never the same kind
+   of number: mine was a Darcy-*equivalent* extracted at 0.1 m/s - where the viscous term is under 2% of
+   the loss in openwork, so the equivalent sits 30-160x below the true k - while the published values are
+   zero-velocity Darcy constants measured in materials whose crossover velocity is ~400x above the flow in
+   question. The lesson is not "check the units" but "check the flow regime and the measurement scale of
+   every borrowed constant before treating it as a bound" - and, symmetrically, that a knob fitted inside
+   one equation must never be quoted as a property of the world.
+7. **A control that cannot fail proves nothing.** My first arch instrument took a moment about the
    wrong point; the error vanished identically for the load my control used, so a control accurate
    to 4e-16 vouched for a broken instrument. Since then: a control must be an input on which the
    instrument can fail — for instance zero amplitude, where the physics demands exactly zero.

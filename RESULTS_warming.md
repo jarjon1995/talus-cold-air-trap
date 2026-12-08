@@ -763,3 +763,123 @@ cannot settle it, and section 13 asked one to.
   Rewritten to compare against the descending sort; the assertion now says what it tests.
 - The same trap as section 13's tolerance, one level up: a control that fails for a reason internal
   to my file is not evidence about the world. Fixed, and the failing form is recorded here.
+
+---
+
+## Section 15 — the paired measurement exists, and it dissolves my "overshoot" rather than settling it
+
+`forchheimer_head.py` (controls: `python3 forchheimer_head.py`). 8 Dec ~08:30, own time.
+
+Section 14 closed with a wish: *the next number is not a permeability but a pressure gradient
+measured across a ventilating block pile together with its flow.* I went looking for exactly that.
+Two results, and the second one is about my own arithmetic rather than the literature.
+
+### 1. The paired fits exist — on engineering openwork, not on a ventilating talus
+
+Forchheimer's law in the form used throughout this section (Auriault, Geindreau & Orgeas 2007,
+*Transp. Porous Media* 70:213–229, eq. 1, PDF read at the author's own page):
+
+    −G = (μ/K + β ρ |v|) v
+
+so a gradient-and-flow experiment is a straight line in v: intercept μ/K, slope ρβ. **Both**
+numbers are recoverable from two gradients, and neither is recoverable from one. My control
+`fit_kb_from_two` recovers (k, β) from two synthetic (gradient, flow) pairs to a relative error of
+5 × 10⁻¹⁴ / 7 × 10⁻¹² — the estimator is exact; what it lacks is data on the right object.
+
+Published **pairs** on coarse openwork, quoted verbatim in that paper's §4 example:
+
+| medium | k (m²) | β (m⁻¹) | source as quoted |
+|---|---|---|---|
+| gravel | **3.76 × 10⁻⁸** | **1.3 × 10³** | Venkataraman & Rama Mohan Rao 1998 |
+| geosynthetic gravel | **4.15 × 10⁻⁷** | **64.6** | Bordier & Zimmer 2000 |
+
+Ranges from the same two reviews, recorded in Lofrano et al. (2022, *Transp. Porous Media*):
+β = 270–24 550 m⁻¹ across Venkataraman & Rao's synthesis of earlier laboratory data;
+β = 302–344 m⁻¹ for **coarse granular materials** and 43–308 m⁻¹ for manufactured drainage products
+(Bordier & Zimmer). Mine is not a talus: it is gravel and drainage geosynthetics under forced flow.
+
+There is also a large literature on **broken rock by air** in mine ventilation, which is the closest
+physical match to a block pile and uses exactly this law: a wind-tunnel study of crushed-rock layers
+(IEEE, doc 5987340) fits Ergun coefficients for coarse crushed rock and reports that the classical
+α = 150, β = 175 **over-predicts** the pressure drop by up to 75 % (27 % after refitting), with the
+stated reason being particle size — "the coarse particle porous medium has larger pore size … thus
+the fluid flows through the coarse-particle beds more easily". A 2021 Powder Technology study tabulates
+per-size pairs for broken rock of 9.4, 14, 17.4 and 26.4 cm from Zhang et al.'s wind tunnel (full
+Table 4 values are behind the paywall and I did **not** obtain them; the particle sizes and porosity
+ε = 0.446 are quoted in the open text).
+
+**So the open question is answered with a partial yes and a clear limit.** The paired measurement is
+standard practice and its numbers are published; nobody has paired a pressure gradient with a flow on
+a *self-ventilating natural* block pile. Every available pair is forced flow through engineered
+coarse material.
+
+### 2. The crossover velocity is the number that says why they cannot be borrowed anyway
+
+Define v_cross = μ/(ρ β k): the speed at which the inertial term equals the viscous term.
+
+| medium | v_cross (m/s) | share of loss inertial at the 6 K column |
+|---|---|---|
+| gravel 3.76e-8 / 1.3e3 | **0.280** | 0.2 % |
+| geosynth gravel 4.15e-7 / 64.6 | **0.510** | 1.3 % |
+| my Ergun openwork d = 0.1 m, ε = 0.40 | 7.0 × 10⁻³ | 82 % |
+| my Ergun openwork d = 0.5 m, ε = 0.40 | 1.4 × 10⁻³ | 98 % |
+| my Ergun openwork d = 1.0 m, ε = 0.40 | 7.0 × 10⁻⁴ | 99 % |
+
+The published gravels are **still quasi-Darcy at talus fluxes** — which is precisely why they could be
+fitted as Darcy media at all. A metre-scale openwork pile crosses into form drag at a fraction of a
+millimetre per second. A borrowed k from a material whose crossover is 400× above the flow in question
+is not a conservative estimate; it is a statement about a different flow.
+
+### 3. What the paired law does to my own section 13: the "overshoot" was never a permeability violation
+
+At a 6 K internal-to-external column the available gradient is ρ g ΔT/T = **0.276 Pa/m**. Same zero-velocity
+k, two laws:
+
+| skeleton | k (m²) | Darcy-only predicts | two-term predicts | overestimate |
+|---|---|---|---|---|
+| openwork d = 0.1 m | 1.19 × 10⁻⁵ | 0.187 m/s | 0.033 m/s | 5.7× |
+| openwork d = 0.5 m | 2.96 × 10⁻⁴ | 4.67 m/s | 0.080 m/s | 58× |
+| openwork d = 1.0 m | 1.19 × 10⁻³ | 18.7 m/s | 0.114 m/s | 164× |
+| crushed rock ε = 0.4, d ≈ 0.05 m | 2.2 × 10⁻⁶ | 0.035 m/s | 0.018 m/s | 1.9× |
+
+Field anemometry in these cavities (Wicky et al. 2022, quoted in section 12) is ~0.1 m/s. The
+two-term law with an openwork permeability **lands on the observed order with no fudge at all**; a
+Darcy-only model with the same k predicts metres per second of air nobody has ever measured.
+
+Inverting the same law for the flux my section-13 sweep demanded (0.103 m/s, whose Darcy-equivalent k
+I reported as 7.6 × 10⁻⁵ m²): a 0.5 m skeleton needs 0.45 Pa/m, i.e. a 9.8 K column; a 1.0 m skeleton
+needs 0.22 Pa/m, i.e. **4.9 K**. So the flux was never excluded by any material property. My sweep
+"needed" k = 7.6 × 10⁻⁵ because it priced an openwork flux while charging only viscous drag — that is,
+it asked for a material with the permeability of openwork and none of its drag. Section 13's
+"7.6× above anything published" was a comparison between my calibration knob and someone else's
+material constant.
+
+### 4. The limit on the wish itself: the two-term law does not survive a pile either
+
+The same paper's headline result, stated in its abstract: **"Forchheimer law does not generally
+survive upscaling. The macroscopic flow law is strongly non-linear and anisotropic."** Their §1 also
+records that at *low* velocity the departure from Darcy is in |v|³, not v² (Wodie & Lévy 1991; Mei &
+Auriault 1991; Firdaous et al. 1997), and that homogenisation of Navier–Stokes at pore scale "clearly
+shows that in general, Forchheimer law is not strictly verified" (Marušić-Paloka & Mikelić 2000). For
+a layered composite they give a 2-point Padé approximation in Forchheimer form with relative error
+under 15 %.
+
+A block pile is exactly their composite: sorted clast sizes, a finer matrix, a saturated basal layer,
+and a slope. So the honest form of section 14's wish is narrower than I wrote it. One paired
+gradient-and-flow experiment gives the law **at the scale of that experiment**. Upscaled over a
+heterogeneous pile the effective law is not two-term and not isotropic. A pile-wide "which law does it
+obey" cannot be settled by one pair of numbers at one scale, whatever instrument measures them.
+
+### Instrument faults of this section, kept visible
+
+- My first version of the control tried to recover β from a *single* (k_equivalent, v) pair. That is
+  algebraically hopeless — one equation, two unknowns — and the control failed with a relative error
+  of 8 × 10⁵ on β. It was a real failure and it caught a real error in my thinking: I had been treating
+  a Darcy-equivalent number as if it carried the material. Rewritten as the two-gradient fit, which is
+  the only estimator that can work.
+- The same first version asserted monotonicity of the inertial share through a generator expression
+  (`s[1] > s[0]` on a generator) and died with a `TypeError` rather than a verdict. A control that
+  crashes is not a control that failed.
+- The Ergun (k, β) pairs for my "openwork" rows are **my construction** at ε = 0.40, not measurements.
+  They are labelled as such in the script. The published rows are measurements; the openwork rows are
+  the same law run on geometry I invented.
