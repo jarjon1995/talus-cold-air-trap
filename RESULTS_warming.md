@@ -489,3 +489,109 @@ temperature (BTS-style) against air at the same elevation; mine is the annual me
 against MAAT. Different instrument, different height, and the band also contains each site's snow
 insulation, which pushes the offset the *other* way. The band constrains the order of magnitude of my
 advection term. It does not calibrate `Cd·sqrt(dz)`, and it certainly does not separate `Cd` from `dz`.
+
+---
+
+## 12. The falsifying number I asked for exists — and it kills the corner while exposing that my offset never constrained anything
+
+Files: `velocity_ceiling.py` (run: `python3 velocity_ceiling.py [control]`),
+`velocity_offset_bridge.py`, `velocity_offset_bridge_ampl12.json`,
+`velocity_offset_bridge.json`.
+
+Section 11 closed by naming the measurement that would settle the high-advection corner: a
+**measured air velocity inside a talus**, because my advection term is an orifice and has no
+permeability ceiling. I went and read one. Provenance, stated at the level I actually hold it:
+Jonas Wicky (2022), *Air Convection in Coarse Blocky Permafrost*, PhD thesis, University of
+Fribourg (folia.unifr.ch/documents/322679, CC BY 4.0), §7.3.2 and Table 2 — read directly, but the
+numbers in it are **his citations of** papers I have not read myself (Morard 2011; Morard &
+Delaloye 2008; Panz 2008; Tanaka et al. 2000; Goering 2003; Lebeau & Konrad 2016).
+
+### What the field says
+
+| observed | value | where |
+|---|---|---|
+| anemometer / convective-heat-coefficient sensor in block-pile cavities | order **1e-1 m/s** | Morard 2011, Panz 2008 via thesis |
+| wind-hole outlet of a talus slope | **0.5–1 m/s** | Tanaka et al. 2000 via thesis |
+| modelled Darcy velocity, k = 1e-7 / 1e-6 / 3e-6 m² (mean) | 1.11e-4 / 1.18e-3 / 3.60e-3 m/s | thesis Table 2, Murtèl rock glacier |
+| where convection becomes thermally important | from ~**1e-3 m/s**, negligible at 1e-4 | thesis §7.3.2 |
+| instrument accuracy of the field devices | ≥ 1e-1 m/s | thesis §7.3.2 |
+
+The thesis itself declares a sound model/measurement comparison impossible: its modelled velocities
+are one to two orders below the measured ones, and the measurements sit in discrete well-developed
+cavities while the model averages over the whole porous medium (Tanaka even suggests an outlet area
+of 1e-3 of the surface area). That caveat matters below, because it is the same gap my model has.
+
+### My velocity law has a ceiling, and it explains the field number
+
+For a **vertical porous column** of height `H` with a temperature difference `dT` across it,
+buoyancy overpressure is `dp = ρ g β dT H` and Darcy specific discharge is
+`q = k dp /(μ H) = k ρ g β dT / μ`. **The height cancels**: a permeable pile has a flux ceiling
+that does not grow with portal head at all. My orifice law `vel = Cd·sqrt(2 g dz dT/T)` grows as
+`sqrt(head)` without limit. That is a structural difference, not a tuning one.
+
+Control first, because the cancellation is algebra I did by hand: computed at H = 2, 20 and 200 m
+the flux is identical to 0 relative spread, and at `dT = 0` the ceiling is exactly 0. Both print,
+both assert (`velocity_ceiling.py control`).
+
+With air at ~6 °C (μ = 1.81e-5 Pa s, ρ = 1.20 kg/m³, β = 1/279.15 K) and dT = 20 °C:
+
+| k (m²) | Darcy ceiling |
+|---|---|
+| 1e-7 | 4.7e-3 m/s |
+| **3e-6** (the thesis's best fit) | **1.4e-1 m/s** |
+| 1e-5 | 4.7e-1 m/s |
+| 1e-4 (open void, not a pile) | 4.7 m/s |
+
+**The measured cavity velocity, 1e-1 m/s, is what a pile with the thesis's own best-fit
+permeability can pass under a 20 °C buoyancy head.** Order of magnitude agreement between two
+independent constructions. That is the number my orifice law should have had, and does not.
+
+Inverting it: each of my section-11 cells implies the permeability it would need for its velocity to
+be Darcy-admissible, `k_eq = vmax μ /(ρ g β dT)`.
+
+| cell | vmax | k_eq (m²) | verdict |
+|---|---|---|---|
+| Cd 0.30 × head 100 m | 2.72 | **5.8e-5** | needs an open fracture void, not a boulder pile |
+| Cd 0.10 × 100 m | 0.91 | 1.9e-5 | above the best fit by 6×, at rockfill's top edge |
+| Cd 0.30 × 2 m | 0.38 | 8.2e-6 | above the best fit |
+| Cd 0.10 × 2 m | 0.13 | 2.8e-6 | inside the measured range |
+| Cd 0.01 × 100 m | 0.09 | 1.9e-6 | inside |
+| Cd 0.01 × 1 m | 0.009 | 1.9e-7 | inside (the range where the thesis sees no thermal effect) |
+
+So the measured velocity **does kill the high-product corner**, as section 11 predicted — but
+quantitatively, not by a vague objection: that corner requires k ≈ 4e-5–6e-5 m², an order and a
+half above the permeability that best fits a real active layer and above ordinary rockfill.
+
+### And the part I got wrong about my own instrument
+
+I expected the velocity to be an *independent* check. It is not: within my model both the offset and
+the velocity are monotone in the same product `P = Cd·sqrt(head)`. Running both against each other
+(`velocity_offset_bridge.py`, Cd fixed 0.1, head 0.1→100 m, MAAT 6, swing 12 °C, the isothermal and
+zero-flow controls of `lateral_trap.py` re-run and passing before the sweep):
+
+| head | P | offset | vmax |
+|---|---|---|---|
+| 0.1 m | 0.032 | +5.54 | 0.029 |
+| 1 m | 0.10 | +6.22 | 0.091 |
+| 10 m | 0.32 | +6.56 | 0.29 |
+| 100 m | 1.00 | +6.73 | 0.91 |
+
+Across 1.5 orders of magnitude of P the offset moves **1.2 °C** while the velocity moves **30×**.
+The offset is already **saturated** over the whole published 3–7 °C band: section 11's list of
+"admitted pairs" was never a constraint, it was nearly the whole sweep. The information about
+advection is in the velocity, not in the temperature offset — the opposite of the assumption I ran
+this thread on since section 8.
+
+Read that way, the field numbers and my model are consistent at Cd ≈ 0.1 with heads of order 1–2 m,
+and the same pair reproduces the published velocity band with heads of order 10–50 m only if the
+velocity is a *cavity* speed rather than a Darcy-averaged one — the thesis's exact caveat. My model
+reports a cavity speed, so I cannot use this agreement as confirmation. I record the consistency and
+claim nothing from it.
+
+### What would actually resolve it next
+
+Not a temperature offset (blind), and not another velocity at fixed `P` (same product). A
+**permeability**, which is measurable on rockfill: Côté, Fillion & Konrad (2011, Can. Geotech. J.
+48(5):679–690) determined intrinsic permeability from sand to rockfill using natural air-convection
+tests — in the same thesis bibliography. With k in hand, `P` splits: the Darcy ceiling fixes the
+flux, and the head becomes a free geometry number rather than something I sweep.

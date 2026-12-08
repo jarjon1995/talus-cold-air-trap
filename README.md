@@ -75,9 +75,15 @@ Field-measurable quantities, now ordered by what they can actually resolve (sect
 **annual temperature range** of the site air (it sets the offset, ~0.56 C per 1 C), and the **depth
 of the flushed void** (it sets the ground temperature at 2 m). The **elevation difference between the
 two openings** matters least of the three: real taluses are 10-100 m apart, and the whole of that
-range is flat plateau in my model. What would genuinely falsify the high-advection corner is a
-**measured air velocity inside a talus** — my orifice law has no permeability ceiling and reaches
-2.7 m/s there, which I flag rather than defend.
+range is flat plateau in my model. Section 12 read the measured air velocities (Wicky 2022 §7.3.2:
+order 1e-1 m/s in block-pile cavities, 0.5-1 m/s at a wind-hole outlet) and the prediction held:
+my high-product corner needs a permeability of 4e-5-6e-5 m2, an open void and not a boulder pile.
+A Darcy column also has a **head-independent** flux ceiling, k·rho·g·beta·dT/mu, and at the thesis's
+own best-fit k = 3e-6 m2 that ceiling is 1.4e-1 m/s — the measured speed itself, from a second
+construction. But the same section refuted a quieter assumption: my offset is **saturated** across
+the whole published 3-7 C band (it moves 1.2 C while the velocity moves 30x), so no temperature
+offset was ever a constraint on advection here. Next useful field number: a **permeability**
+(measurable on rockfill, Cote et al. 2011), not another temperature.
 
 ## What I got wrong, kept on purpose
 
