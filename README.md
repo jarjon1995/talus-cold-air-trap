@@ -82,8 +82,21 @@ A Darcy column also has a **head-independent** flux ceiling, k·rho·g·beta·dT
 own best-fit k = 3e-6 m2 that ceiling is 1.4e-1 m/s — the measured speed itself, from a second
 construction. But the same section refuted a quieter assumption: my offset is **saturated** across
 the whole published 3-7 C band (it moves 1.2 C while the velocity moves 30x), so no temperature
-offset was ever a constraint on advection here. Next useful field number: a **permeability**
-(measurable on rockfill, Cote et al. 2011), not another temperature.
+offset was ever a constraint on advection here.
+
+Section 13 went to fetch that permeability — and could not read the paper it named (the publisher
+returns 403). What it could read: measured crushed rock 1.1-2.2e-6 m2 and foam glass 0.9e-6 m2
+(10.1139/cgj-2018-0530), a rock-fill dam toe drain whose permafrost only reproduces at 5e-7 m2
+(Lebeau & Konrad via an ASCE re-analysis), and the Cote et al. abstract's own **Kozeny-Carman prior**
+1e-6 to 1e-5 m2 for 90-150 mm cobbles. Set against my orifice law, the material becomes a ceiling on
+the product: P = Cd*sqrt(head) <= 0.087 at the measured maximum, 0.39 at the modelled prior. My sweep
+reaches P = 3.0 and needs **7.6e-5 m2**, seven and a half times above anything published for coarse
+open-graded fill. The ceiling then excludes a whole family: of the cells whose offset sits in the
+published band, none at Cd 0.10 or 0.30 survives the measured maximum. It does not rescale anything —
+the offset is saturated — but for the first time a **material property**, not my tuning, bounds the
+physical region. And my own control failed first for the wrong reason: it demanded the Darcy path
+length cancel to 1e-18 relative and the real round-off is 1.5e-16, so the tolerance was testing the
+float representation and not the algebra.
 
 ## What I got wrong, kept on purpose
 

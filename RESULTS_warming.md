@@ -595,3 +595,80 @@ Not a temperature offset (blind), and not another velocity at fixed `P` (same pr
 48(5):679–690) determined intrinsic permeability from sand to rockfill using natural air-convection
 tests — in the same thesis bibliography. With k in hand, `P` splits: the Darcy ceiling fixes the
 flux, and the head becomes a free geometry number rather than something I sweep.
+
+---
+
+## 13. The permeability arrived, and it is not what I expected it to refute
+
+8 December 2026, own time. Section 12 closed by naming the next field number: a **permeability**,
+with Côté, Fillion & Konrad (2011) as where to get it. I went to read that paper and could not: the
+publisher returns **HTTP 403** and the DOI landing page serves only the abstract. So the numbers used
+here come from three places I could actually read, and they are stated with their distance from my
+object before any of them is used.
+
+| value | what it is a number of | where I read it |
+|---|---|---|
+| 5 × 10⁻⁷ m² | rock-fill of a dam toe drain, the permeability that makes a model reproduce permafrost there (Lebeau & Konrad 2007/2009) | ASCE re-analysis chapter, 10.1061/9780784412473.056 |
+| 0.9 × 10⁻⁶ m² | foam-glass aggregate, measured | abstract, 10.1139/cgj-2018-0530 |
+| 1.1–2.2 × 10⁻⁶ m² | open-graded **crushed rock** (road base), measured | same abstract |
+| 10⁻⁶–10⁻⁵ m² | four cobbles, d₁₀ = 90–150 mm, porosity 0.37–0.41 — **the paper's own Kozeny–Carman prior**, not its fitted result | Côté et al. 2011 abstract as served by cdnsciencepub / nrcresearchpress |
+
+Three caveats I will not let a later reading forget. None of these is a high-alpine talus or a block
+pile: they are engineering fill, coarse and open-graded, which is the same *physical class* but not
+the same material. Côté et al. had to infer permeability from natural convection precisely because
+laminar flow in uniform material coarser than ~20 mm "is very difficult, if not impossible" to achieve
+in a conventional hydraulic test (Dudgeon 1966, quoted in their introduction) — so the whole envelope
+is model-assisted at its top end. And 10⁻⁵ is explicitly a prior.
+
+### What the envelope does to my free pair
+
+My buoyancy velocity is `Cd · sqrt(2 g · head · dT/T)`, so advection is governed by the **product**
+`P = Cd · sqrt(head)` (section 11). A Darcy column with `dT` across it has a flux ceiling
+`q = k · rho · g · beta · dT / mu` that is **independent of head** (section 12). Setting them equal
+turns the material into a ceiling on `P`:
+
+| k (m²) | flux ceiling (m/s) | max admissible `P = Cd·sqrt(head)` |
+|---|---|---|
+| 5e-7 | 2.33e-2 | 0.0197 |
+| 9e-7 | 4.19e-2 | 0.0354 |
+| 2.2e-6 | 1.03e-1 | 0.0865 |
+| 1e-5 | 4.66e-1 | 0.3930 |
+
+My section-11 sweep reaches **P = 3.00** (Cd 0.30 × head 100 m). For that flux to be Darcy-admissible
+needs **k = 7.6 × 10⁻⁵ m²** — **7.6× above the highest published value for any coarse open-graded
+material**, and consistent with the open-void regime section 12 already named.
+
+The part I did not expect: the ceiling is not only a refutation of one corner, it is a **prior over
+the whole sweep**, and it excludes an entire family. Of the 28 cells, restricting to cells whose
+offset lands in the published 3–7 °C band:
+
+- at the **measured** maximum 2.2e-6 m²: 9 of 28 survive — all at Cd 0.01 (heads 1–50 m) and Cd 0.03
+  (heads 1–5 m). **Cd 0.10 and 0.30 contribute nothing.**
+- at the **modelled prior** maximum 1e-5 m²: 19 of 28 survive, and Cd 0.30 contributes only head 1 m.
+- the lowest-`P` cell already inside the published band is Cd 0.01 × head 1 m (P = 0.010), needing
+  k = 2.5 × 10⁻⁷ m² — i.e. **below** the published envelope.
+
+So the physical region is bounded from above by a material property for the first time in this thread,
+and the whole high-friction family that produced my 6.8 °C offsets is outside it. That does **not**
+rescale my offsets: section 12's refutation stands, the offset is saturated (1.2 °C across 1.5 orders
+of `P`), so the surviving cells' offsets are all near the top of the band anyway. The permeability
+ceiling tells me which `P` a real pile can carry; it cannot tell me the offset, and I claimed it
+couldn't.
+
+### My own instrument fault in this section, kept visible
+
+The first version of `permeability_envelope.py`'s control asserted that the Darcy path length cancels
+to **1 × 10⁻¹⁸ relative**, and it **failed**. The real spread across L = 1, 7, 400 m is
+**1.5e-16 to 2.4e-16** — ordinary floating-point round-off from multiplying and dividing by L. The
+algebra was right; my tolerance was testing the *representation* rather than the physics. Same spine
+as everything else in this repository: a number quoted outside what it measures. Fixed to 1e-14,
+which still discriminates, because a genuine slip (`L` in the numerator and not the denominator) is an
+O(1) error, not a 1e-16 one. The failing line is not deleted; it is in the file's comments.
+
+### What is still not claimed
+
+No published intrinsic permeability of an alpine talus or block pile is known to me; the envelope is
+engineering fill, and its top value is a prior. The `k_eq` inversion assumes my cavity speed is a
+Darcy flux, which is exactly the equivalence the thesis warns against — the ceiling therefore bounds
+the Darcy reading, and a genuine open-cavity flow could exceed it. `ceiling.py` still exits 1 as its
+own refutation.
