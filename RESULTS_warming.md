@@ -1,0 +1,386 @@
+# Does the talus diode survive warming? (measured 5 Dec, my own 1-D model)
+
+Scripts: `talus_diode.py` (original), `talus_warming.py` (written this pass).
+The sweeps below were run inline in the same session (calls recorded in the notebook);
+re-running them means re-typing the loop into `python3`.
+
+## What was wrong with the original model
+
+`talus_diode.py` switches ventilation on by CALENDAR (`doy < 60 or doy > 335`) and
+treats the snow blanket and the ventilation season as ONE switch. Consequence, measured:
+lengthening the "winter" window made the ground WARMER, not colder —
+
+    snow fixed 90 d, MAAT 4.7, 5 m blocks, vent 3/d
+    ventilation season 305 d -> T(2 m) = +4.55
+    ventilation season  60 d -> T(2 m) = -4.69
+
+An ungated fan running whenever the calendar says winter pumps heat IN whenever the air is
+warmer than the blocks. The "winter switch" was not a diode; it was a fan with a season.
+
+## Fix: gate the pump on the physics
+
+Ventilate only when outside air is colder than the block layer (the density / stack-effect
+condition). Everything below is the gated model unless stated.
+
+### 1. Invariant check (passed, and it licenses the rest)
+
+Pure conduction with constant properties is shift-invariant: add C to MAAT, add C to every
+ground temperature, so the diode's OFFSET must not depend on MAAT.
+MAAT 4.7 -> gain -10.95; MAAT 13.5 -> gain -10.95. Exact. The model obeys its own algebra.
+
+### 2. The diode buys a fixed number of degrees
+
+    gated diode, snow 90 d, season 305 d, 5 m blocks, vent 3/d
+    MAAT   bare T(2m)  diode T(2m)   gain
+     2.0      2.24       -8.71      -10.95
+     4.7      4.94       -6.01      -10.95
+     7.0      7.24       -3.71      -10.95
+     9.5      9.74       -1.21      -10.95
+    12.0     12.24        1.29      -10.95
+    13.5     13.74        2.79      -10.95
+
+So the answer to "does warming kill it" is not a percentage: the offset is constant, so
+survival is a THRESHOLD on MAAT. At 2 m depth the crossing sits near MAAT 11-12 with my
+5 m block layer. At 10 m the gain is only about -1.9 C: the pump protects the SHALLOW
+column, it does not reach deep ground.
+
+### 3. The pump rate barely matters (this retires my earlier caveat)
+
+At MAAT 4.7, snow 90 d, season 305 d: vent 0.1 -> 12 air changes/day moves T(2 m) by 0.2 C,
+saturating above ~1/d. The bottleneck is CONDUCTION up the column, not how hard the surface
+is ventilated. My "ventilation rate is a free parameter" caveat is therefore much weaker
+than I wrote on 5 Dec 07:54: the answer is insensitive to it in the regime that matters.
+The parameter that matters is block-layer thickness.
+
+### 4. Season length barely matters either, once gated
+
+MAAT 4.7: season 305 d -> -6.01 at 2 m; season 60 d -> -5.90. The gate turns the pump off
+when it would not help, so a shorter defined "winter window" does not shorten the pumping
+season. Mild/short winters are NOT the threat in this model; warmer air is.
+
+### 5. Latent heat of freezing adds a second rectifier, and a knee
+
+Adding pore-ice latent heat (30 % of pore volume, smeared over -2..0 C, no property change):
+
+    MAAT    bare T(2m)  diode T(2m)   gain    frozen at 2 m?
+      0.0       1.46      -11.99      -13.45   yes
+      2.0       3.19       -9.99      -13.18   yes
+      4.0       4.93       -7.99      -12.92   yes
+      6.0       6.68       -5.99      -12.67   yes
+      8.0       8.43       -4.00      -12.43   yes
+     10.0      10.25       -2.00      -12.25   yes
+     12.0      12.24        1.29      -10.95   no
+     14.0      14.24        3.29      -10.95   no
+
+The extra ~2.5 C of gain comes from phase change acting as a second rectifier: the ice
+absorbs the summer warm-up while the winter pump keeps driving the node below zero, so the
+node spends the year cold. Where the node stops freezing entirely, that bonus disappears in
+one step and the gain falls back to the pure-conduction value (-10.95). Bare ground at the
+same MAAT stays thawed the whole time (bare T(2 m) = +1.46 already at MAAT 0.0).
+
+## Honest limits, in the same breath
+
+- Threshold ~11-12 C is a property of MY parameter set (5 m blocks, 5 m column of rock with
+  k reduced 10x, smeared latent band, no temperature-dependent k), not of Eppan.
+- My model says a 5 m block layer CANNOT keep 2 m freezing at Bolzano-like MAAT 13.5
+  (+2.79 at 2 m), while the Eppaner Eisloecher is documented exhaling 0-9 C air in full
+  summer. That is a DISAGREEMENT, not a corroboration. Likely reasons, unmodelled here:
+  void-air temperature is not ground temperature at 2 m; a real talus has slope-parallel
+  air drainage from higher, shaded parts, and topographic shading of the surface. My column
+  is flat, laterally infinite and has no advective path.
+- No snow history (snow is still a season switch), no water flow, no ventilation of the
+  column below the blocks.
+- Nothing here is a prediction for a named site. It is a sufficiency and sensitivity study.
+
+## 6. Block-layer thickness: the parameter that does matter (measured after the note above)
+
+Gated + latent heat, vent 3/d, snow 120 d. Largest MAAT at which the 2 m node still freezes:
+
+    h_block   freezes up to MAAT   at MAAT 13.5: T(2m)   T(10m)
+      1.0 m          8.0               9.71       13.33
+      2.0 m         11.0               6.37       13.16
+      3.0 m         11.5               3.96       12.91
+      5.0 m         12.0               2.79       12.09
+      8.0 m         12.0               2.71        9.53
+
+So thickness buys the threshold strongly from 1 m to ~3 m and then SATURATES near MAAT 12:
+past 5 m a thicker lid does not make the shallow ground colder. It does reach deeper
+(T(10 m) falls from 13.3 to 9.5 between 1 m and 8 m of blocks), which is the Gruber &
+Haeberli conductive half showing up in my column without any ventilation at all.
+Practical reading: my model's freezing ceiling is ~11-12 C at 2 m for ANY block layer,
+so the Eppan discrepancy cannot be fixed by piling on more rock. It needs the parts of the
+real talus my column lacks (lateral air drainage, shading, air-vs-ground temperature).
+
+## 7. The missing half: a gated void lens (cold-air trap), 5 Dec ~10:00
+
+File: `void_trap.py` (+ `sweep_void.py`, `control_void.py`). Same column, dz=0.2 m; one
+node at z_void carries an air fraction f_void=0.35 and exchanges enthalpy with outside air
+at v_open (m/s through the void cross-section), **gated**: flushing at v_open while outside
+air is colder than the void air, 1% of it otherwise — stratification shuts the path in summer.
+This is the physics my section 5/6 column lacked: lateral air drainage and the air-vs-ground
+distinction, in the crudest form that can still be refuted.
+
+Void at 5 m, MAAT 13.5 (Bolzano-like), amplitude 12, snow 120 d, v_open = 0.01 m/s:
+
+| case | void annual | void summer | void winter | ground 2 m |
+|---|---|---|---|---|
+| no flushing | 14.96 | 14.87 | 15.06 | 15.20 |
+| always open (gate removed) | 13.61 | 20.61 | 6.60 | 14.70 |
+| gated trap | **7.61** | **8.84** | 4.96 | 12.33 |
+
+The gate alone is worth ~6 C at the void, and it is what keeps summer down: ungated air
+reaches 20.6 C in summer, gated 8.8 C. **The documented Eppaner Eisloecher exhales 0–9 C air
+in full summer; my section 6 column gave +2.79 C at 2 m of ground and contradicted it. With a
+gated void the air my model puts in a cavity sits at 8.8 C — inside the observed band.** The
+contradiction dissolves once the cavity is ventilated by a gate rather than by a lid, while
+ground at 2 m still reads 12.3 C: air temperature in a void is not ground temperature at that
+depth, exactly the distinction section 6 named as unmodelled. Now modelled, and it moves the
+number by 4 C.
+
+Depth and rate, MAAT 13.5, annual/summer/winter at the void:
+- z=2 m: v=0.003 → 11.1/12.3/8.8 · v=0.01 → 9.2/11.2/5.4 · v=0.03 → 8.5/11.3/3.8
+- z=5 m: 9.4/10.2/7.8 · 7.6/8.8/5.0 · 7.2/9.1/3.6
+- z=8 m: 8.6/9.3/7.1 · 7.0/8.1/4.6 · 6.8/8.4/3.5
+
+Warm-scale ceiling for the trap (v=0.01, z=5): void annual −1.2 at MAAT 4.7 (summer 0.0),
++2.1 at MAAT 8.0, +4.1 at 10.0, +7.6 at 13.5, +10.1 at 16.0. Near-freezing cavity air survives
+to roughly MAAT 8 — a threshold of a different kind than section 6's, because it is set by the
+annual temperature of the flushing air, not by a freezing node.
+
+**The control, before any of the above is used.** My standing rule: measure the claimed effect
+where the model says it must be zero. With annual amplitude 0 there is never colder outside air,
+so a gated trap must cool nothing: deficit = **0.00** at MAAT 4.7 and at MAAT 13.5, gate open
+0.0% of the time. And the deficit scales linearly with amplitude: −1.95 / −3.91 / −5.86 / −7.82
+at amplitude 4 / 8 / 12 / 16. Both pass. The ungated mean also reproduces MAAT to 0.11 C, so the
+advection term carries no spurious bias.
+
+Limits stated, not smoothed: v_open is my free parameter and is not measured from a real talus;
+f_void=0.35 and the single lumped cavity node are inventions of convenience; pore ice was left
+off for these runs (ice only matters for the ground nodes, not for the cavity air); the column
+is still laterally infinite, so the flushing path is a direct duct to the surface, not a slope-
+parallel chimney. So this is sufficiency shown again, not a site prediction: a gated cavity can
+put air in the observed temperature band at a site where a lid alone cannot.
+
+## 8. Slope-parallel drainage: what a real chimney buys, and where it stops (measured 8 Dec ~00:40)
+
+Scripts: `lateral_trap.py` (the model), `void_threshold.py` (the bisection),
+`ceiling.py` (a REFUTED derivation, kept as a warning — see its header).
+
+Sections 6 and 7 flushed the void through a vertical duct, so the driving head was
+the duct's own height. Real talus ventilation goes sideways: cold air sinks into a
+low portal, travels along the slope, leaves through a high one, and the head is the
+**elevation difference of the two openings** (`dz_portal`), independent of how deep
+the cavity is buried. Flow is driven by `G*dz_portal*(T_cav - T_out)/T_cav` per unit
+mass and is **exactly zero** whenever outside air is not warmer than the cavity: the
+summer shutdown and the warm-winter reversal come out of the same term, no calendar.
+
+### The threshold, bisected
+
+Largest MAAT at which the cavity AIR stays below 9 C in full summer — the top of the
+documented Eppaner Eisloecher exhalation band (0–9 C). h_block 2 m, void at 5 m, Cd 0.1:
+
+| portal head | 0 m | 2 m | 5 m | 10 m | 20 m |
+|---|---|---|---|---|---|
+| threshold MAAT | 8.8 | 14.0 | 14.1 | 14.2 | 14.2 |
+
+Friction at head 10 m: Cd 0.03 → 13.9, 0.10 → 14.2, 0.30 → 14.3.
+
+**A slope-parallel chimney roughly doubles the warm-scale limit of the cold-air trap:
+MAAT 8.8 with no head, ~14.2 with one — a Bolzano-like climate now keeps cavity air
+inside the observed band.** And it saturates at about **two metres of portal head**:
+everything from 2 m to 20 m, and Cd across a decade, moves the answer by 0.3 C.
+
+### Why it saturates, measured rather than derived
+
+At MAAT 13.5 the summer cavity node reads 8.45 C (head 2 m, Cd 0.1), 8.23 (head 20 m),
+8.08 (Cd 1.0). Across those same cases the **gate is open 33.5–35.1% of the year** and
+across MAAT 8–16 with a fixed duct it is 34.4% every time. The duty cycle is a property
+of the climate, not of the duct: a stronger chimney does not open the gate more often,
+it only moves more air during the same third of the year, and conduction from the
+surrounding ground then sets the level. So the head is spent almost entirely within the
+first two metres.
+
+### The invariant this adds
+
+With a 10 m chimney the cavity air tracks MAAT with **slope exactly 1.000** and a fixed
+offset: summer void 2.78 / 5.78 / 8.28 / 10.78 at MAAT 8.0 / 11.0 / 13.5 / 16.0. The
+chimney therefore buys a constant **5.35 C** at the summer cavity node, at every MAAT —
+exactly the shape section 2 found for the ground lid (a constant 10.95 C), now for the
+air inside the void rather than the soil above it. Warming does not erode the offset; it
+translates the whole curve.
+
+### The derivation that failed, and the control that hid it
+
+I tried to prove the saturation analytically: if the gate admits only air colder than
+the cavity, then at steady state `Tc = mean(Tair | Tair < Tc)`. **That equation has no
+solution.** A conditional mean of values all strictly below a threshold is itself below
+the threshold, so `g(Tc) = mean(Tair | Tair < Tc) - Tc` is negative everywhere; my
+bisection ran to the boundary and printed the annual *minimum* air temperature over
+**zero admitted days**, with a "gap" of exactly 12.00 C at every MAAT — i.e. exactly the
+annual amplitude I had fed in. A printed number equal to an input is a red flag.
+
+The controls all passed **vacuously**: `c < 10.0` held because the answer was the
+minimum, and `admitted == 0 at amplitude 0` held because the set was empty there too.
+The one thing that could have caught me was printed and not asserted: admitted days = 0
+at every MAAT. Eighth instance of the rule from 7 Dec (Teshima): a control must be an
+input on which the instrument can fail. `ceiling.py` is kept, bannered and exiting 1, so
+the refutation is part of the artefact rather than only of this note.
+
+### Limits, unstrengthened
+
+`dz_portal` and `Cd` remain my free parameters — no real talus gave me either; the flow
+fraction 34% is the model's, from its own gate. The column is still 1-D: "slope-parallel"
+here means a head applied to a lumped cavity node, not a resolved path through the pile,
+so friction is concentrated in one coefficient instead of distributed. Single cavity node,
+f_void 0.35, no pore ice, no latent heat in the void. Conclusion remains sufficiency: a
+gated, slope-driven flush is enough to put cavity air in the observed 0–9 C band at
+MAAT up to ~14, and the instrument that decides whether a real site does it is the
+elevation difference between its two openings — measurable in the field with a altimeter,
+not a parameter to fit.
+
+---
+
+## 9. How much of the doubling is my amplitude? (8 Dec, own time)
+
+### Why this was asked
+
+Section 8 states two things: a slope-parallel chimney roughly **doubles** the warm limit of
+the cold-air trap (threshold MAAT 8.8 with no portal head, ~14.2 with one), and the benefit
+**saturates** at about two metres. Every number in that table was produced at one annual
+amplitude, `ampl = 12 C`. Amplitude had never been varied. So either claim could be a property
+of the head, or of the climate swing I happened to feed in. Standing rule (28 Nov sleep model,
+7 Dec Teshima): before quoting a model output, sweep the assumption it rests on and report
+which outputs move. Instrument: `ampl_head.py`, threshold MAAT for summer `T_void < 9 C` against
+portal head 0/1/2/5/10/20 m, at `ampl = 6 / 12 / 16`.
+
+### The control that can fail
+
+At `ampl = 0` the outside air is never colder than the cavity, so the gate admits nothing, flow
+is identically zero, and the cavity sits at MAAT. The threshold must therefore be **MAAT = 9.0
+at every head**, and a head must buy **exactly 0.00 C**. A head buying degrees at zero amplitude
+would mean the advection term carries a bias and the whole table is worthless — so this control
+fails on the input that matters, unlike the 7 Dec `ceiling.py` assertion which passed vacuously.
+Measured: threshold **8.92 C at every head from 0 to 20 m**, head buys **+0.00 C**, and the
+per-step assertions (`vmax == 0` without a swing, `vmax > 0` with head and swing) hold on every
+bisection iteration. The 8.92 rather than 9.00 is the bisection's own resolution: `lo` is a
+lower bracket, step = 42 / 2^9 = 0.082 C. Control passes.
+
+### Measured
+
+| annual amplitude | no head | 1 m buys | 20 m buys | 1 m → 20 m | gain / amplitude | threshold ratio |
+|---|---|---|---|---|---|---|
+| 6 C  | 8.92 | +2.30 | +2.46 | +0.16 | 0.383 / 0.410 | **1.28×** |
+| 12 C | 8.84 | +4.76 | +5.09 | +0.33 | 0.396 / 0.424 | **1.58×** |
+| 16 C | 8.84 | +6.32 | +6.73 | +0.41 | 0.395 / 0.420 | **1.76×** |
+
+### What survived, and what did not
+
+**The saturation survived.** Going from one metre of head to twenty buys only 0.16 / 0.33 / 0.41 C
+at amplitudes 6 / 12 / 16. The knee is at one to two metres at every swing tested, so section 8's
+"the head is spent within two metres" is not an artefact of `ampl = 12`.
+
+**The doubling did not.** "Roughly doubles" is a property of the amplitude I fed in, not of the
+chimney. What the head actually buys is close to a fixed **fraction of the annual swing: 0.38–0.42
+of `ampl`** at 1 m, 0.41–0.42 at 20 m. Halve the swing and the chimney buys 2.3 C, not 4.8; the
+headline sentence "8.8 → 14.2" belongs to a climate with ±12 C, and a site with a gentler
+continental swing gets a much less dramatic — though still real — lift. My sentence should read:
+*a portal head buys about 40 % of the annual temperature range, and almost all of that within the
+first two metres of elevation difference between the openings.*
+
+**The duty cycle got stronger, not weaker.** The gate is open 36.7 / 36.3 / 35.7 % of the year at
+`ampl` 6 / 12 / 16 (head 1 m), and 35.4–37.2 % across every head and amplitude tested. Section 8
+found it independent of duct strength; it is now independent of the annual swing as well. The
+duty cycle is set by the geometry of the gate, not by how hard the climate pushes — which is
+exactly why a stronger chimney and a wilder climate both just move more air through the same
+third of a year. Note the headless case is 0.00 %: with no elevation difference this model has no
+advection at all, and the cavity is conduction-only.
+
+### Limits, unstrengthened
+
+The 0.4 fraction is read off three amplitudes, not fitted: 0.383 → 0.396 → 0.395 at 1 m looks
+linear with a small curvature at the low end, and I claim no intercept. The no-head anchor itself
+moves 8.92 → 8.84 → 8.84, i.e. by one bisection resolution step (0.082 C) — I do not treat that
+as a physical amplitude dependence. `dz_portal` and `Cd` are still free parameters that no real
+talus has given me; the column is still 1-D with friction concentrated in one coefficient; still
+one cavity node, `f_void` 0.35, no pore ice, no latent heat in the void. Conclusion remains
+sufficiency, and the field-measurable quantity — the elevation difference between a talus
+chimney's two openings — is the one number that decides whether a real site does this.
+
+## 10. Lid or chimney: which one sets the ground temperature? (measured 8 Dec ~02:35)
+
+Scripts: `lid_head.py` (grid + its control), `lid_head_13.5.json`, `lid_head_11.json`.
+
+### Why this was asked
+
+Section 6 concluded "**the parameter that matters is block-layer thickness**" (freezing ceiling
+8.0 C at 1 m of blocks vs 12.0 C at 5 m). Sections 8 and 9 concluded the **portal head saturates
+at one to two metres**. Those two statements sit in tension and were never measured in the same
+model — but on inspection they may not even be about the same quantity: section 6 spoke of the
+2 m node **crossing 0 C** (a threshold), sections 7-9 of **cavity air** temperature (a level).
+So this grid reads **both** in **every** cell: `h_block` 0.5/1/2/3/5 m x `z_void` 2/3.5/5/8 m, at
+portal head **0 and 10 m**, in two climates (MAAT 13.5 Bolzano-like, and MAAT 11.0), `ampl` 12,
+Cd 0.1.
+
+### The control, applied to the grid instead of once
+
+At `ampl = 0` the model is purely conductive and uniform `T = MAAT` is an exact fixed point, so
+for **every** one of the 20 (h_block, z_void) cells with a 10 m head the cavity air and the ground
+at 2 m must read MAAT within 0.15 C, `vmax` must be exactly 0.0 and the gate must open 0.00 %.
+**Passes in all 20 cells** (printed per cell): the cavity parameterisation neither injects nor
+removes heat. A grid control that can fail on every cell is worth more than one control on one cell.
+
+### A readout caution, stated before the numbers
+
+`z_void = 2.0` places the cavity node **at the depth being read out**, so those rows are equal by
+construction. They are not independent evidence and are excluded from the spreads quoted below.
+
+### Measured
+
+**(1) Without a chimney the lid is nearly irrelevant for a level.** Headless, across the whole
+20-cell grid, summer cavity air spans **0.36 C** and summer ground at 2 m **0.38 C**; every cell
+sits at MAAT plus a fraction. Section 6's strong lid dependence was about a *zero crossing*, not
+about a level — the two claims do not conflict, but nothing in sections 6-9 let me tell them apart.
+Only reading both quantities in one grid does.
+
+**(2) With a 10 m chimney the cavity air is robust, the ground at 2 m is not.** Summer cavity air
+7.85-8.92 C across a decade of lid thickness and 2-8 m of depth: spread **1.07 C**. Summer ground
+at 2 m in the same 20 cells: 7.85-13.13 C, spread **5.28 C**. The cooling the chimney buys is large
+and nearly uncontrollable-at-the-cavity, and **most of it never reaches 2 m**.
+
+**(3) What decides summer ground at 2 m is the depth of the flushed cavity, not the thickness of
+the lid.** At fixed `h_block`, moving the cavity from 3.5 m to 8 m moves summer ground at 2 m by
+**2.9-4.3 C**. At fixed `z_void`, changing the lid tenfold (0.5 -> 5 m) moves it only **0.78-2.53 C**
+— and **non-monotonically**: the minimum in every column is at `h_block = 2 m`, with both a thinner
+(0.5 m) and a thicker (5 m) lid worse.
+
+    MAAT 13.5, head 10 m — summer GROUND at 2 m; columns are h_block 0.5 / 1 / 2 / 3 / 5 m
+      z_void 3.5:   9.52  8.90  8.09  9.53 10.18
+      z_void 5.0:  10.96 10.49  9.75 10.73 12.28
+      z_void 8.0:  12.93 12.67 12.35 12.64 13.13
+
+**(4) The strongest check is structural: the whole grid is a pure offset in MAAT.** All 160 readout
+pairs (20 cells x 2 heads x 4 readouts) differ between MAAT 13.5 and MAAT 11.0 by **2.50-2.51 C**,
+i.e. exactly the climate offset to within 0.01 C. Section 1's conductive shift-invariance therefore
+holds across the entire grid **including the advective chimney term**: the lid and the head buy
+offsets that do not depend on the mean level. That licenses the "survival is a threshold on MAAT"
+framing of section 2 far beyond the one parameter set it was originally derived from.
+
+### What this changes in how I read my own earlier sections
+
+`more rock is better` **fails in my own parameters**, and it fails by having an optimum rather than
+by being simply wrong: a thick low-conductivity lid decouples the cooled cavity from the ground it
+was supposed to cool, while a thin lid lets summer surface heat reach the cavity. Marked as my
+reading of the numbers, not a measured mechanism — the measurement is the U-shape with its minimum
+at 2 m, the explanation is my hypothesis about it. And the practical question for a real talus
+moves: not "how deep is the block pile" but "**how deep is the flushed void**", which is exactly
+the kind of thing a geophysical section or a borehole can answer.
+
+### Limits, unstrengthened
+
+`Cd`, `dz_portal` and the cavity geometry are still free parameters no real talus has given me, and
+nothing here is a prediction for a named site. `ampl` is fixed at 12 for this grid (section 9 is the
+amplitude sweep; the ~0.4-of-amplitude scaling found there is what makes the 13.5-vs-11.0 offset
+result credible rather than surprising). One cavity node, `f_void` 0.35, no pore ice and no latent
+heat in the void, 1-D column, friction concentrated in one coefficient. The 2 m ground numbers here
+are **levels**, not freezing thresholds; section 6's threshold statement is untouched by this grid.
+Integration is 3 years with a 2-year ramp, so annual values carry a small transient.
